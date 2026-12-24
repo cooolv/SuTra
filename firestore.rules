@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function active() { return signedIn() && me().status == 'active'; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || admin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','email','role','status','createdAt'])
+        && request.resource.data.role in ['customer','owner']
+        && request.resource.data.status == 'active';
+      allow update: if admin() || (signedIn() && request.auth.uid == uid && changed().hasOnly(['name']));
+    }
+    match /stores/{sid} {
+      function smallImages() {
+        return (!('logo' in request.resource.data) || request.resource.data.logo.size() <= 200000)
+          && (!('cover' in request.resource.data) || request.resource.data.cover.size() <= 200000);
+      }
+      allow read: if (signedIn() && request.auth.uid == sid) || admin() || resource.data.status == 'approved';
+      allow create: if active() && request.auth.uid == sid && me().role == 'owner'
+        && request.resource.data.status == 'pending' && smallImages();
+      allow update: if admin() || (active() && request.auth.uid == sid && smallImages() && (
+        !changed().hasAny(['status','rejectReason','createdAt'])
+        && !(resource.data.status in ['approved','suspended'] && changed().hasAny(['name']))
+        || (resource.data.status == 'rejected' && request.resource.data.status == 'pending' && !changed().hasAny(['createdAt']))));
+      allow delete: if admin();
+    }
+    match /products/{pid} {
+      function store(id) { return get(/databases/$(db)/documents/stores/$(id)).data; }
+      allow read: if (resource.data.storeActive == true && resource.data.hidden == false)
+        || admin() || (signedIn() && request.auth.uid == resource.data.storeId);
+      allow create: if active() && request.auth.uid == request.resource.data.storeId
+        && store(request.auth.uid).status == 'approved'
+        && request.resource.data.storeActive == true && request.resource.data.hidden == false
+        && request.resource.data.storeName == store(request.auth.uid).name
+        && request.resource.data.price is number && request.resource.data.price >= 0;
+      allow update: if admin() || (active() && request.auth.uid == resource.data.storeId
+        && !changed().hasAny(['storeId','storeName','storeActive','hidden','createdAt'])
+        && request.resource.data.price is number && request.resource.data.price >= 0);
+      allow delete: if admin() || (active() && request.auth.uid == resource.data.storeId);
+    }
+    match /products/{pid}/images/{i} {
+      function parent() { return get(/databases/$(db)/documents/products/$(pid)).data; }
+      allow read: if (parent().storeActive == true && parent().hidden == false) || admin()
+        || (signedIn() && request.auth.uid == parent().storeId);
+      allow create, update: if active() && request.resource.data.keys().hasOnly(['data']) && i in ['0','1','2','3','4']
+        && getAfter(/databases/$(db)/documents/products/$(pid)).data.storeId == request.auth.uid
+        && request.resource.data.data.size() <= 200000;
+      allow delete: if admin() || (active() && request.auth.uid == parent().storeId);
+    }
+    match /users/{uid}/favorites/{id} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['type']);
+    }
+    match /users/{uid}/notifications/{id} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create: if admin();
+    }
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow write: if admin();
+    }
+    match /categories/{id} { allow read: if true; allow write: if admin(); }
+    match /conversations/{cid} {
+      function member(d) { return signedIn() && request.auth.uid in d.participants; }
+      allow get: if signedIn() && (resource == null ? cid.split('_')[0] == request.auth.uid : request.auth.uid in resource.data.participants);
+      allow list: if member(resource.data);
+      allow create: if (admin() || active()) && request.auth.uid != request.resource.data.storeId
+        && request.resource.data.keys().hasOnly(['participants','storeId','title','customerName','lastMessage','unread','updatedAt'])
+        && cid == request.auth.uid + '_' + request.resource.data.storeId
+        && request.resource.data.participants == [request.auth.uid, request.resource.data.storeId]
+        && (admin() || get(/databases/$(db)/documents/stores/$(request.resource.data.storeId)).data.status == 'approved');
+      allow update: if (admin() || active()) && member(resource.data) && changed().hasOnly(['lastMessage','updatedAt','unread']);
+      match /messages/{mid} {
+        function parent() { return get(/databases/$(db)/documents/conversations/$(cid)).data; }
+        allow read: if member(parent());
+        allow create: if (admin() || active()) && member(parent()) && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['senderId','text','image','createdAt'])
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+          && (!('image' in request.resource.data) || request.resource.data.image.size() <= 200000);
+      }
+    }
+  }
+}
