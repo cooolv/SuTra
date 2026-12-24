@@ -1,0 +1,35 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DEFINES: --dart-define=API_KEY=${{ vars.API_KEY }} --dart-define=APP_ID=${{ vars.APP_ID }} --dart-define=SENDER_ID=${{ vars.SENDER_ID }} --dart-define=PROJECT_ID=${{ vars.PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, flutter-version: 3.50.4}
+      - run: flutter create . --org app.sutra --platforms=android,web && rm -f test/widget_test.dart
+      - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><application#' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+      - run: flutter build apk --debug $DEFINES
+      - run: flutter build web $DEFINES
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builds
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/web
+            pubspec.lock
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - run: npm i --no-save firebase@10.14.1 @firebase/rules-unit-testing@3.0.4
+      - run: npx -y firebase-tools@13.35.1 emulators:exec --only firestore --project demo-sutra "node --test test_rules/rules.test.js"
