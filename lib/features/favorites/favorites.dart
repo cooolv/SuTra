@@ -5,7 +5,7 @@ import '../../core/theme.dart';
 import '../products/feed.dart';
 
 CollectionReference<Map<String, dynamic>> favorites() =>
-    FirebaseFirestore.instance.collection('users/${FirebaseAuth.instance.currentUser!.uid}/favorites');
+    FirebaseFirestore.instance.collection('shop_users/${FirebaseAuth.instance.currentUser!.uid}/favorites');
 
 class FavoriteButton extends StatelessWidget {
   const FavoriteButton({super.key, required this.type, required this.id});

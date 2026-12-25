@@ -31,9 +31,9 @@ class RoleRouter extends StatefulWidget {
 
 class _RoleRouterState extends State<RoleRouter> {
   late final token = widget.user.getIdTokenResult(true);
-  late final profile = FirebaseFirestore.instance.doc('users/${widget.user.uid}').snapshots();
+  late final profile = FirebaseFirestore.instance.doc('shop_users/${widget.user.uid}').snapshots();
 
-  Future<void> create(String role) => FirebaseFirestore.instance.doc('users/${widget.user.uid}').set({
+  Future<void> create(String role) => FirebaseFirestore.instance.doc('shop_users/${widget.user.uid}').set({
         'name': widget.user.email!.split('@').first,
         'email': widget.user.email,
         'role': role,

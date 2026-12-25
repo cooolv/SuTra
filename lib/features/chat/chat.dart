@@ -115,5 +115,5 @@ class NotificationsPage extends StatelessWidget {
         ]),
       );
   @override
-  Widget build(BuildContext context) => page('الإشعارات', [section(db.collection('users/$uid/notifications')), section(db.collection('announcements'))]);
+  Widget build(BuildContext context) => page('الإشعارات', [section(db.collection('shop_users/$uid/notifications')), section(db.collection('announcements'))]);
 }

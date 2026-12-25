@@ -27,7 +27,7 @@ Future<void> setStatus(String id, String status, [String reason = '']) async {
   }
   await db.doc('stores/$id').update({'status': status, 'rejectReason': reason});
   const text = {'approved': 'تم اعتماد متجرك', 'rejected': 'رُفض طلب متجرك', 'suspended': 'أُوقف متجرك مؤقتاً'};
-  await db.collection('users/$id/notifications').add({'title': text[status], 'body': reason, 'createdAt': FieldValue.serverTimestamp()});
+  await db.collection('shop_users/$id/notifications').add({'title': text[status], 'body': reason, 'createdAt': FieldValue.serverTimestamp()});
 }
 
 Future<void> deleteProduct(DocumentReference ref) async {
@@ -59,14 +59,14 @@ class AdminHome extends StatelessWidget {
     final now = DateTime.now();
     Future<int?> n(Query q) async => (await q.count().get()).count;
     final out = <String>[
-      'المستخدمون: ${await n(db.collection('users'))}',
+      'المستخدمون: ${await n(db.collection('shop_users'))}',
       'المتاجر: ${await n(db.collection('stores'))}',
       'المعتمدة: ${await n(db.collection('stores').where('status', isEqualTo: 'approved'))}',
       'المعلقة: ${await n(db.collection('stores').where('status', isEqualTo: 'pending'))}',
       'المنتجات: ${await n(db.collection('products'))}',
     ];
     for (final (label, from) in [('اليوم', DateTime(now.year, now.month, now.day)), ('هذا الشهر', DateTime(now.year, now.month))]) {
-      out.add('$label: ${await n(db.collection('users').where('createdAt', isGreaterThanOrEqualTo: from))} مستخدم، ${await n(db.collection('products').where('createdAt', isGreaterThanOrEqualTo: from))} منتج');
+      out.add('$label: ${await n(db.collection('shop_users').where('createdAt', isGreaterThanOrEqualTo: from))} مستخدم، ${await n(db.collection('products').where('createdAt', isGreaterThanOrEqualTo: from))} منتج');
     }
     return out;
   }
@@ -123,7 +123,7 @@ class AdminHome extends StatelessWidget {
                     'حذف': () => deleteProduct(d.reference),
                   }),
                 )),
-            list('users', (context, d) => ListTile(
+            list('shop_users', (context, d) => ListTile(
                   title: Text('${d['email']}'),
                   subtitle: Text('${d['role']} · ${d['status']}'),
                   trailing: menu(context, {'إيقاف / تفعيل': () => d.reference.update({'status': d['status'] == 'active' ? 'suspended' : 'active'})}),
