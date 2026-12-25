@@ -1,25 +1,56 @@
-# سُترة: منصة الملابس المحتشمة (مجانية على خطة Spark)
+<div align="center">
+  <img src="branding/web/icons/Icon-192.png" width="120" alt="سُترة">
 
-## التشغيل
-1. Firebase: فعّل Authentication (البريد وكلمة المرور) وFirestore وHosting.
-2. GitHub ← Settings ← Secrets and variables ← Actions:
-   - Variables: `API_KEY`, `APP_ID`, `SENDER_ID`, `PROJECT_ID`
-   - Secret: `FIREBASE_SERVICE_ACCOUNT` (محتوى ملف المفتاح)
-3. ارفع كل الملفات كما هي، ومنها مجلد `.github`.
-4. أضف مستخدم الأدمن من Firebase Authentication.
-5. Actions ← Firebase admin ← اكتب بريد الأدمن.
-6. افتح `https://PROJECT_ID.web.app` أو نزّل APK من نتيجة CI.
+# سُترة
 
-## المنجز
-الحسابات والأدوار، المتاجر وموافقة الأدمن، المنتجات، البحث، المفضلة، الخريطة، المحادثات، الإشعارات الداخلية، لوحة الأدمن.
+**سوق عربي للملابس المحتشمة: متاجر العبايات والخمار والنقاب في مكان واحد**
 
-## المتبقي
-اختبارات التكامل، وApp Check، وتجربة الإطلاق الفعلية.
+[⬇️ تنزيل أحدث إصدار](https://github.com/cooolv/SuTra/releases/latest)
+</div>
 
-## الإصدارات الرسمية
-1. أنشئ مفتاح توقيع مرة واحدة من Android Studio (Build ← Generate Signed App Bundle / APK ← Create new)، واحتفظ بنسخة منه: ضياعه يمنع تحديث التطبيق.
-2. حوّله إلى نص base64. على Linux: `base64 -w0 key.jks > key.txt`، وعلى Windows: `certutil -encodehex -f key.jks key.txt 0x40000001`.
-3. أضف Secrets: ‏`ANDROID_KEYSTORE_BASE64` و`ANDROID_KEYSTORE_PASSWORD` و`ANDROID_KEY_ALIAS` (كلمة مرور المفتاح هي نفسها كلمة مرور الملف).
-4. من GitHub: Releases ← Draft a new release ← أنشئ Tag مثل `v1.0.0` ← Publish. بعد دقائق يُرفق `sutra.apk` و`sutra-web.zip`.
+## المزايا
+| للمشتري | لصاحب المتجر | للإدارة |
+|---|---|---|
+| تصفح المنتجات والمتاجر | طلب متجر بشعار وغلاف | قبول المتاجر ورفضها وإيقافها |
+| بحث عربي وتصفية | إضافة المنتجات وتعديلها مع الصور | إدارة المنتجات والمستخدمين |
+| خريطة المتاجر | تحديد الموقع وسياسة الشحن | الأقسام والإعلانات |
+| محادثة ومفضلة وواتساب | الرد على العملاء | إحصاءات |
 
-راجع `docs/SECURITY.md`.
+## التقنيات
+Flutter (أندرويد وويب) · Firebase على الخطة المجانية (Authentication وFirestore وHosting) · خرائط OpenStreetMap · GitHub Actions
+
+## إعداد نسختك
+1. أنشئ مشروع Firebase، وفعّل Authentication (البريد وكلمة المرور) وFirestore وHosting.
+2. في GitHub: ‏Settings ← Secrets and variables ← Actions:
+
+| النوع | الأسماء |
+|---|---|
+| Variables | `API_KEY` `APP_ID` `SENDER_ID` `PROJECT_ID` |
+| Secrets | `FIREBASE_SERVICE_ACCOUNT` `ANDROID_KEYSTORE_BASE64` `ANDROID_KEYSTORE_PASSWORD` `ANDROID_KEY_ALIAS` |
+
+3. انشر `firestore.rules` من Firebase Console ← Firestore ← Rules. إن كان المشروع مشتركاً مع تطبيقات أخرى فراجعها قبل النشر.
+4. أضف مستخدم الأدمن في Authentication، ثم شغّل **Firebase admin** من Actions (ينشر الموقع والفهارس ويمنح صلاحية الأدمن).
+
+> لا ترفع مفتاح التوقيع أو ملف حساب الخدمة إلى المستودع أبداً.
+
+## سير العمل
+- **Release:** مع كل رفع على `main`: اختبارات، وAPK موقّع، وإصدار جديد، ونشر الموقع.
+- **CI:** عند طلب الدمج أو يدوياً، ويشمل اختبار قواعد الأمان.
+- **Firebase admin:** يدوياً.
+
+## بنية المشروع
+```
+lib/core/         الثيم والمكونات المشتركة
+lib/features/     auth · stores · products · map · chat · favorites · admin
+branding/         الأيقونات
+test/             اختبارات التطبيق
+test_rules/       اختبارات قواعد الأمان
+```
+
+## حدود حالية
+- الإشعارات داخل التطبيق فقط.
+- لا يوجد دفع إلكتروني أو سلة طلبات.
+- لا يوجد استرجاع لكلمة المرور ولا App Check بعد.
+- صور المنتجات مضغوطة ومخزنة في Firestore، ضمن حدود الخطة المجانية.
+
+تفاصيل الأمان في [docs/SECURITY.md](docs/SECURITY.md).
