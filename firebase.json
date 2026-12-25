@@ -1,1 +1,11 @@
-{"firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json"},"hosting":{"public":"build/web","rewrites":[{"source":"**","destination":"/index.html"}]}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "site": "sutraa",
+    "public": "build/web",
+    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+  }
+}
