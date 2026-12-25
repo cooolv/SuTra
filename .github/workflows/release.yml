@@ -1,7 +1,12 @@
 name: Release
 on:
   push:
-    tags: ['v*']
+    branches: [main, master]
+    paths-ignore: ['**.md', 'firestore.rules']
+  workflow_dispatch:
+concurrency:
+  group: release
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -13,9 +18,12 @@ jobs:
       ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       DEFINES: --dart-define=API_KEY=${{ vars.API_KEY }} --dart-define=APP_ID=${{ vars.APP_ID }} --dart-define=SENDER_ID=${{ vars.SENDER_ID }} --dart-define=PROJECT_ID=${{ vars.PROJECT_ID }}
       GH_TOKEN: ${{ github.token }}
+      VERSION: 1.1.${{ github.run_number }}
+      FIREBASE_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      PROJECT: ${{ vars.PROJECT_ID }}
     steps:
       - name: Check signing secrets
-        run: test -n "$KEYSTORE" && test -n "$STORE_PASS" && test -n "$ALIAS"
+        run: test -n "$KEYSTORE" && test -n "$STORE_PASS" && test -n "$ALIAS" && test -n "$FIREBASE_KEY"
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 21}
@@ -27,7 +35,7 @@ jobs:
       - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><application#' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build apk --release --build-name="${GITHUB_REF_NAME#v}" --build-number=${{ github.run_number }} $DEFINES
+      - run: flutter build apk --release --build-name="$VERSION" --build-number=${{ github.run_number }} $DEFINES
       - run: flutter build web --release $DEFINES
       - name: Sign APK
         run: |
@@ -35,4 +43,9 @@ jobs:
           TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $TOOLS/apksigner sign --ks "$RUNNER_TEMP/key.jks" --ks-key-alias "$ALIAS" --ks-pass env:STORE_PASS --key-pass env:STORE_PASS --out sutra.apk build/app/outputs/flutter-apk/app-release.apk
           (cd build/web && zip -qr ../../sutra-web.zip .)
-      - run: gh release create "$GITHUB_REF_NAME" sutra.apk sutra-web.zip --generate-notes || gh release upload "$GITHUB_REF_NAME" sutra.apk sutra-web.zip --clobber
+      - name: Publish release
+        run: gh release create "v$VERSION" sutra.apk sutra-web.zip --target "$GITHUB_SHA" --generate-notes || gh release upload "v$VERSION" sutra.apk sutra-web.zip --clobber
+      - name: Deploy website only (rules are not touched)
+        run: |
+          echo "$FIREBASE_KEY" > "$RUNNER_TEMP/sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx -y firebase-tools@13.35.1 deploy --only hosting --project "$PROJECT"
