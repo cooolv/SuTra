@@ -12,9 +12,12 @@ jobs:
       PROJECT: ${{ vars.PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
       - uses: subosito/flutter-action@v2
         with: {channel: stable, flutter-version: 3.50.4}
       - run: flutter create . --platforms=web && rm -f test/widget_test.dart
+      - run: cp -r branding/. .
       - run: flutter build web --dart-define=API_KEY=${{ vars.API_KEY }} --dart-define=APP_ID=${{ vars.APP_ID }} --dart-define=SENDER_ID=${{ vars.SENDER_ID }} --dart-define=PROJECT_ID=${{ vars.PROJECT_ID }}
       - run: echo "$KEY" > "$RUNNER_TEMP/key.json"
       - run: GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/key.json" npx -y firebase-tools@13.35.1 deploy --only firestore,hosting --project "$PROJECT"

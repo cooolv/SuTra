@@ -22,6 +22,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: {channel: stable, flutter-version: 3.50.4}
       - run: flutter create . --org app.sutra --platforms=android,web && rm -f test/widget_test.dart
+      - run: cp -r branding/. .
+      - run: sed -i 's/android:label="[^"]*"/android:label="سُترة"/' android/app/src/main/AndroidManifest.xml
       - run: sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><application#' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter test
